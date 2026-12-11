@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Новогодний Вечер 2027</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg1: #0b132b;
+    --bg2: #1c2541;
+    --gold: #ffd166;
+    --gold-dark: #e0a800;
+    --red: #ef476f;
+    --green: #06d6a0;
+    --blue: #118ab2;
+    --card-bg: rgba(255, 255, 255, 0.08);
+    --text: #ffffff;
+    --muted: #cbd5e1;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #1e2d56 0%, #090e1c 100%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow-x: hidden;
+  }
+  #snow-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .app {
+    position: relative;
+    z-index: 10;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 16px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    gap: 8px;
+  }
+  .logo {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .header-btns {
+    display: flex;
+    gap: 8px;
+  }
+  .icon-btn {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    border-radius: 12px;
+    padding: 8px 11px;
+    font-size: 16px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+
+  .screen { display: none; flex-direction: column; flex: 1; }
+  .screen.active { display: flex; }
+
+  .panel {
+    background: var(--card-bg);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 20px;
+    padding: 18px;
+    margin-bottom: 14px;
+    backdrop-filter: blur(8px);
+  }
+  h1, h2 { margin: 0 0 10px 0; text-align: center; }
+  h1 { font-size: 26px; color: var(--gold); }
+  .subtitle { text-align: center; color: var(--muted); font-size: 14px; margin-bottom: 16px; }
+
+  .input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  input[type="text"] {
+    flex: 1;
+    background: rgba(0,0,0,0.35);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 12px;
+    padding: 12px 14px;
+    color: #fff;
+    font-size: 16px;
+    outline: none;
+    user-select: text;
+  }
+  input[type="text"]::placeholder { color: #94a3b8; }
+
+  .btn {
+    border: none;
+    border-radius: 14px;
+    padding: 14px 18px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.1s ease, opacity 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-gold {
+    background: linear-gradient(135deg, #ffd166 0%, #f4a261 100%);
+    color: #111827;
+    width: 100%;
+    box-shadow: 0 6px 20px rgba(255, 209, 102, 0.3);
+  }
+  .btn-green { background: var(--green); color: #06281e; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-blue { background: var(--blue); color: #fff; }
+  .btn-ghost {
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.18);
+  }
+  .btn-sm { padding: 10px 14px; font-size: 14px; border-radius: 12px; }
+
+  .players-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .player-chip {
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .player-chip span.del {
+    color: #fca5a5;
+    font-weight: bold;
+    cursor: pointer;
+    padding: 0 4px;
+  }
+
+  .modes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .mode-btn {
+    background: rgba(255,255,255,0.07);
+    border: 2px solid rgba(255,255,255,0.15);
+    color: #fff;
+    border-radius: 14px;
+    padding: 10px 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .mode-btn.selected {
+    border-color: var(--gold);
+    background: rgba(255, 209, 102, 0.18);
+    color: var(--gold);
+  }
+
+  .turn-banner {
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .turn-label { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .turn-player { font-size: 24px; font-weight: 800; color: var(--gold); margin-top: 2px; }
+
+  .game-card {
+    background: linear-gradient(160deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.05) 100%);
+    border: 1px solid rgba(255,215,102,0.35);
+    border-radius: 24px;
+    padding: 22px 18px;
+    text-align: center;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+  }
+  .card-badge {
+    display: inline-block;
+    margin: 0 auto 12px auto;
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    background: rgba(255, 209, 102, 0.2);
+    color: var(--gold);
+  }
+  .card-emoji { font-size: 46px; margin-bottom: 10px; }
+  .card-text { font-size: 20px; font-weight: 700; line-height: 1.4; margin-bottom: 16px; }
+  .card-sub { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+
+  .timer-box {
+    background: rgba(0,0,0,0.35);
+    border-radius: 16px;
+    padding: 12px;
+    margin: 10px 0;
+  }
+  .timer-val {
+    font-size: 36px;
+    font-weight: 900;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+  }
+  .timer-val.danger { color: var(--red); animation: pulse 0.5s infinite alternate; }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.08); } }
+
+  .vote-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .vote-item {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 12px;
+    padding: 10px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .vote-item.active {
+    background: var(--green);
+    color: #06281e;
+    border-color: var(--green);
+  }
+
+  .actions-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .mini-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 10, 24, 0.85);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: #16213e;
+    border: 1px solid rgba(255,209,102,0.4);
+    border-radius: 22px;
+    padding: 20px;
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+  }
+
+  .score-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    font-size: 16px;
+  }
+  .score-row:last-child { border-bottom: none; }
+  .award-card {
+    background: rgba(255, 209, 102, 0.12);
+    border: 1px solid rgba(255, 209, 102, 0.35);
+    border-radius: 14px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    text-align: left;
+  }
+  .award-title { font-size: 12px; color: var(--gold); font-weight: 800; text-transform: uppercase; }
+  .award-name { font-size: 16px; font-weight: 700; margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<canvas id="snow-canvas"></canvas>
+
+<div class="app">
+  <div class="header">
+    <div class="logo">🎄 Новый Год 2027</div>
+    <div class="header-btns">
+      <button type="button" class="icon-btn" id="btn-bomb-open" title="Мини-игра Бомба">💣</button>
+      <button type="button" class="icon-btn" id="btn-score-open" title="Счёт">🏆</button>
+      <button type="button" class="icon-btn" id="btn-sound" title="Звук">🔊</button>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 1: НАСТРОЙКА -->
+  <div id="screen-setup" class="screen active">
+    <div class="panel">
+      <h1>Новогодний Вечер</h1>
+      <div class="subtitle">Фанты, тосты, викторины и игры для всей компании</div>
+
+      <div class="input-row">
+        <input type="text" id="player-input" placeholder="Имя игрока..." maxlength="20">
+        <button type="button" class="btn btn-green btn-sm" id="btn-add-player">+ Добавить</button>
+      </div>
+
+      <div class="players-list" id="players-list"></div>
+
+      <div style="font-size: 13px; color: var(--muted); margin-bottom: 8px; font-weight: 600;">Выберите режим:</div>
+      <div class="modes" id="modes-grid">
+        <div class="mode-btn selected" data-mode="all">🎉 Всё подряд</div>
+        <div class="mode-btn" data-mode="family">👨‍👩‍👧‍👦 Семейный</div>
+        <div class="mode-btn" data-mode="party">🔥 Вечеринка 18+</div>
+        <div class="mode-btn" data-mode="toasts">🥂 Тосты и тепло</div>
+      </div>
+
+      <button type="button" class="btn btn-gold" id="btn-start">🥂 Начать вечеринку!</button>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 2: ИГРА -->
+  <div id="screen-game" class="screen">
+    <div class="turn-banner">
+      <div class="turn-label" id="turn-label">Сейчас ходит</div>
+      <div class="turn-player" id="turn-player">Игрок</div>
+    </div>
+
+    <div class="game-card" id="game-card">
+      <div>
+        <div class="card-badge" id="card-badge">ФАНТ</div>
+        <div class="card-emoji" id="card-emoji">🎁</div>
+        <div class="card-text" id="card-text">Загрузка задания...</div>
+        <div class="card-sub" id="card-sub"></div>
+      </div>
+
+      <div id="interactive-area"></div>
+
+      <div>
+        <div class="actions-row" id="main-actions">
+          <button type="button" class="btn btn-ghost" id="btn-skip">⏭ Пропустить</button>
+          <button type="button" class="btn btn-green" id="btn-done">✅ Выполнено (+1)</button>
+        </div>
+        <div class="mini-bar">
+          <span id="round-counter">Карточка 1</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-share" style="padding:6px 10px; font-size:12px;">📤 В чат</button>
+          <button type="button" class="btn btn-red btn-sm" id="btn-finish" style="padding:6px 10px; font-size:12px;">🏁 Финал</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 3: ФИНАЛ -->
+  <div id="screen-final" class="screen">
+    <div class="panel">
+      <h1>🎆 С Новым 2027 Годом!</h1>
+      <div class="subtitle">Итоги нашего праздничного вечера</div>
+      <div id="awards-box"></div>
+      <div style="margin: 14px 0 8px 0; font-weight: 700; color: var(--gold);">Таблица очков:</div>
+      <div id="final-scores" style="background: rgba(0,0,0,0.25); border-radius: 14px; padding: 6px; margin-bottom: 16px;"></div>
+      <button type="button" class="btn btn-gold" id="btn-restart">🔄 Сыграть ещё раз</button>
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛКА: СЧЁТ -->
+<div class="modal-backdrop" id="modal-score">
+  <div class="modal-box">
+    <h2 style="color: var(--gold);">🏆 Счёт игроков</h2>
+    <div id="modal-score-list" style="margin: 14px 0; max-height: 50vh; overflow-y: auto;"></div>
+    <button type="button" class="btn btn-gold" id="btn-score-close">Закрыть</button>
+  </div>
+</div>
+
+<!-- МОДАЛКА: МИНИ-ИГРА БОМБА -->
+<div class="modal-backdrop" id="modal-bomb">
+  <div class="modal-box">
+    <h2 style="color: var(--red);">💣 Новогодняя Бомба</h2>
+    <p style="font-size: 14px; color: var(--muted); margin: 8px 0;">Назови слово по теме и передай телефон следующему! У кого взорвётся — пьёт штрафной глоток или выполняет желание.</p>
+    <div id="bomb-topic" style="font-size: 18px; font-weight: 800; color: var(--gold); background: rgba(0,0,0,0.3); padding: 12px; border-radius: 12px; margin: 12px 0;">Тема: Что лежит на новогоднем столе?</div>
+    <div id="bomb-status" style="font-size: 42px; margin: 12px 0;">💣</div>
+    <div style="display: flex; gap: 8px;">
+      <button type="button" class="btn btn-red" style="flex:1;" id="btn-bomb-start">🔥 Запустить</button>
+      <button type="button" class="btn btn-ghost" id="btn-bomb-close">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // Безопасная инициализация Telegram WebApp
+  var tg = null;
+  try {
+    if (window.Telegram && window.Telegram.WebApp) {
+      tg = window.Telegram.WebApp;
+      tg.ready();
+      tg.expand();
+    }
+  } catch (e) {}
+
+  function haptic(type) {
+    try {
+      if (!tg || !tg.HapticFeedback) return;
+      if (type === 'light') tg.HapticFeedback.impactOccurred('light');
+      else if (type === 'medium') tg.HapticFeedback.impactOccurred('medium');
+      else if (type === 'heavy') tg.HapticFeedback.impactOccurred('heavy');
+      else if (type === 'success') tg.HapticFeedback.notificationOccurred('success');
+      else if (type === 'error') tg.HapticFeedback.notificationOccurred('error');
+    } catch (e) {}
+  }
+
+  // Звуковой движок (Web Audio API с защитой от блокировок)
+  var soundEnabled = true;
+  var audioCtx = null;
+
+  function getAudio() {
+    try {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function playTone(freq, duration, type, delay, vol) {
+    var ctx = getAudio();
+    if (!ctx) return;
+    try {
+      var now = ctx.currentTime + (delay || 0);
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(vol || 0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    } catch (e) {}
+  }
+
+  function playSound(kind) {
+    if (!soundEnabled) return;
+    if (kind === 'click') {
+      playTone(620, 0.08, 'sine', 0, 0.12);
+    } else if (kind === 'chimes') {
+      // Перезвон курантов
+      var notes = [523.25, 659.25, 587.33, 392.00, 523.25, 587.33, 659.25, 523.25];
+      for (var i = 0; i < notes.length; i++) {
+        playTone(notes[i], 0.35, 'triangle', i * 0.22, 0.15);
+      }
+      playTone(130.81, 1.4, 'sine', notes.length * 0.22, 0.25);
+    } else if (kind === 'clink') {
+      // Звон бокалов
+      playTone(2400, 0.45, 'sine', 0, 0.14);
+      playTone(3150, 0.4, 'sine', 0.03, 0.1);
+      playTone(2600, 0.5, 'sine', 0.14, 0.14);
+    } else if (kind === 'tick') {
+      playTone(900, 0.05, 'square', 0, 0.08);
+    } else if (kind === 'boom') {
+      playTone(110, 0.6, 'sawtooth', 0, 0.3);
+      playTone(55, 0.8, 'square', 0.05, 0.3);
+    } else if (kind === 'firework') {
+      playTone(400, 0.25, 'sine', 0, 0.1);
+      playTone(800, 0.3, 'sine', 0.15, 0.1);
+      playTone(150, 0.7, 'sawtooth', 0.4, 0.22);
+      playTone(1200, 0.2, 'triangle', 0.5, 0.12);
+      playTone(1600, 0.25, 'triangle', 0.6, 0.12);
+    }
+  }
+
+  // База заданий
+  var CARDS = [
+    { mode: 'family', type: 'ФАНТ', emoji: '🦌', text: 'Изобрази оленя Деда Мороза, который застрял в сугробе, без слов за 20 секунд.', timer: 20, cat: 'fant' },
+    { mode: 'family', type: 'ТОСТ', emoji: '🥂', text: 'Скажи самый душевный тост за уходящий год, используя слова «мандарин», «чудо» и «пятка».', cat: 'toast' },
+    { mode: 'family', type: 'ВИКТОРИНА', emoji: '❄️', text: 'Назови 5 советских или российских новогодних фильмов за 15 секунд!', timer: 15, cat: 'quiz' },
+    { mode: 'family', type: 'ДЛЯ ВСЕХ', emoji: '🗳️', typeKey: 'vote', text: 'Голосование! Кто за столом больше всех похож на главного организатора праздника?', sub: 'Выберите победителя (+2 балла):', cat: 'vote' },
+    { mode: 'family', type: 'ЗАГАДКА', emoji: '🎄', text: 'В какой стране на Новый год принято выбрасывать старую мебель прямо из окон?', sub: 'Ответ: В Италии', cat: 'quiz' },
+    { mode: 'family', type: 'ФАНТ', emoji: '🎤', text: 'Спой припев «В лесу родилась ёлочка» голосом оперного певца.', cat: 'fant' },
+    { mode: 'family', type: 'ДЛЯ ВСЕХ', emoji: '🙈', typeKey: 'never', text: 'Я никогда не... засыпал в новогоднюю ночь до боя курантов!', sub: 'Отметьте тех, кто ТАК ДЕЛАЛ (остальным +1 балл):', cat: 'never' },
+    { mode: 'party', type: 'ВЕЧЕРИНКА', emoji: '🔥', text: 'Покажи последнюю фотографию в галерее своего телефона и придумай к ней новогоднюю историю.', cat: 'fant' },
+    { mode: 'party', type: 'ТОСТ', emoji: '🍾', text: 'Выпей на брудершафт с соседом справа и обнимитесь!', cat: 'toast' },
+    { mode: 'party', type: 'ДЛЯ ВСЕХ', emoji: '🗳️', typeKey: 'vote', text: 'Голосование! Кто завтра утром проснётся позже всех?', sub: 'Выберите главного соню (+2 балла):', cat: 'vote' },
+    { mode: 'party', type: 'ДЛЯ ВСЕХ', emoji: '🙈', typeKey: 'never', text: 'Я никогда не... передаривал новогодний подарок другому человеку!', sub: 'Отметьте тех, кто передаривал (остальным +1 балл):', cat: 'never' },
+    { mode: 'party', type: 'БЛИЦ', emoji: '⚡', text: 'Назови 7 поводов выпить в новогоднюю ночь за 15 секунд!', timer: 15, cat: 'quiz' },
+    { mode: 'party', type: 'ФАНТ', emoji: '💃', text: 'Станцуй зажигательный танец на стуле (или стоя) под аплодисменты всех гостей 15 секунд.', timer: 15, cat: 'fant' },
+    { mode: 'toasts', type: 'ТОСТ', emoji: '🥂', text: 'Подними бокал и пожелай каждому человеку за этим столом по одному конкретному желанию на 2027 год.', cat: 'toast' },
+    { mode: 'toasts', type: 'ТОСТ', emoji: '✨', text: 'Вспомни самое яркое событие этого года и выпей за то, чтобы 2027-й был ещё круче!', cat: 'toast' },
+    { mode: 'toasts', type: 'ТЕПЛО', emoji: '❤️', text: 'Сделай искренний комплимент игроку напротив и чокнись с ним бокалами.', cat: 'toast' },
+    { mode: 'family', type: 'БЛИЦ', emoji: '🍊', text: 'Назови 6 блюд, без которых не бывает новогоднего стола, за 15 секунд!', timer: 15, cat: 'quiz' },
+    { mode: 'party', type: 'ФАНТ', emoji: '📱', text: 'Запиши голосовое или кружочек случайному другу с поздравлением, как будто уже 1 января.', cat: 'fant' }
+  ];
+
+  var BOMB_TOPICS = [
+    'Что лежит на новогоднем столе?',
+    'Новогодние фильмы и мультики',
+    'Подарки под ёлкой',
+    'Зимние виды спорта и забавы',
+    'Слова, связанные со снегом и морозом',
+    'Новогодние песни',
+    'Что можно надеть на карнавал?'
+  ];
+
+  // Состояние игры
+  var players = [
+    { name: 'Олег', score: 0, toasts: 0, fants: 0 },
+    { name: 'Анна', score: 0, toasts: 0, fants: 0 }
+  ];
+  var selectedMode = 'all';
+  var deck = [];
+  var cardIdx = 0;
+  var playerIdx = 0;
+  var timerInterval = null;
+  var bombInterval = null;
+  var selectedVotePlayer = null;
+  var neverChecked = {};
+
+  // Элементы DOM
+  var screenSetup = document.getElementById('screen-setup');
+  var screenGame = document.getElementById('screen-game');
+  var screenFinal = document.getElementById('screen-final');
+  var playerInput = document.getElementById('player-input');
+  var playersListEl = document.getElementById('players-list');
+
+  function showScreen(screen) {
+    screenSetup.classList.remove('active');
+    screenGame.classList.remove('active');
+    screenFinal.classList.remove('active');
+    screen.classList.add('active');
+  }
+
+  function renderPlayers() {
+    playersListEl.innerHTML = '';
+    for (var i = 0; i < players.length; i++) {
+      (function(idx) {
+        var chip = document.createElement('div');
+        chip.className = 'player-chip';
+        chip.innerHTML = '<span>🎅 ' + escapeHtml(players[idx].name) + '</span><span class="del">✕</span>';
+        chip.querySelector('.del').addEventListener('click', function() {
+          if (players.length > 1) {
+            players.splice(idx, 1);
+            renderPlayers();
+            playSound('click');
+            haptic('light');
+          }
+        });
+        playersListEl.appendChild(chip);
+      })(i);
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function addPlayer() {
+    var val = playerInput.value.trim();
+    if (!val) return;
+    players.push({ name: val, score: 0, toasts: 0, fants: 0 });
+    playerInput.value = '';
+    renderPlayers();
+    playSound('click');
+    haptic('light');
+  }
+
+  document.getElementById('btn-add-player').addEventListener('click', addPlayer);
+  playerInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') addPlayer();
+  });
+
+  // Выбор режима
+  var modeBtns = document.querySelectorAll('.mode-btn');
+  for (var m = 0; m < modeBtns.length; m++) {
+    (function(btn) {
+      btn.addEventListener('click', function() {
+        for (var j = 0; j < modeBtns.length; j++) modeBtns[j].classList.remove('selected');
+        btn.classList.add('selected');
+        selectedMode = btn.getAttribute('data-mode');
+        playSound('click');
+        haptic('light');
+      });
+    })(modeBtns[m]);
+  }
+
+  // Звук вкл/выкл
+  var btnSound = document.getElementById('btn-sound');
+  btnSound.addEventListener('click', function() {
+    soundEnabled = !soundEnabled;
+    btnSound.textContent = soundEnabled ? '🔊' : '🔇';
+    if (soundEnabled) playSound('click');
+    haptic('light');
+  });
+
+  // Старт игры
+  document.getElementById('btn-start').addEventListener('click', function() {
+    if (players.length === 0) {
+      players.push({ name: 'Гость 1', score: 0, toasts: 0, fants: 0 });
+    }
+    for (var i = 0; i < players.length; i++) {
+      players[i].score = 0;
+      players[i].toasts = 0;
+      players[i].fants = 0;
+    }
+    deck = [];
+    for (var k = 0; k < CARDS.length; k++) {
+      if (selectedMode === 'all' || CARDS[k].mode === selectedMode) {
+        deck.push(CARDS[k]);
+      }
+    }
+    if (deck.length === 0) deck = CARDS.slice();
+    // Перемешивание
+    for (var s = deck.length - 1; s > 0; s--) {
+      var r = Math.floor(Math.random() * (s + 1));
+      var tmp = deck[s];
+      deck[s] = deck[r];
+      deck[r] = tmp;
+    }
+    cardIdx = 0;
+    playerIdx = 0;
+    playSound('chimes');
+    haptic('success');
+    showScreen(screenGame);
+    renderCard();
+  });
+
+  function clearCardTimer() {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+  }
+
+  function renderCard() {
+    clearCardTimer();
+    selectedVotePlayer = null;
+    neverChecked = {};
+
+    var card = deck[cardIdx % deck.length];
+    var currentPlayer = players[playerIdx % players.length];
+
+    document.getElementById('round-counter').textContent = 'Карточка ' + (cardIdx + 1);
+    document.getElementById('card-badge').textContent = card.type;
+    document.getElementById('card-emoji').textContent = card.emoji;
+    document.getElementById('card-text').textContent = card.text;
+    document.getElementById('card-sub').textContent = card.sub || '';
+
+    var area = document.getElementById('interactive-area');
+    area.innerHTML = '';
+
+    var btnDone = document.getElementById('btn-done');
+
+    if (card.typeKey === 'vote' || card.typeKey === 'never') {
+      document.getElementById('turn-label').textContent = 'Раунд для всех!';
+      document.getElementById('turn-player').textContent = '🎉 Вся компания';
+    } else {
+      document.getElementById('turn-label').textContent = 'Сейчас ходит';
+      document.getElementById('turn-player').textContent = '🎅 ' + currentPlayer.name;
+    }
+
+    if (card.cat === 'toast') {
+      playSound('clink');
+    }
+
+    // Таймер если есть
+    if (card.timer) {
+      var timeLeft = card.timer;
+      var tBox = document.createElement('div');
+      tBox.className = 'timer-box';
+      tBox.innerHTML = '<div class="timer-val" id="timer-num">' + timeLeft + ' сек</div><button type="button" class="btn btn-gold btn-sm" id="btn-timer-go" style="margin-top:8px;">⏱ Запустить таймер</button>';
+      area.appendChild(tBox);
+
+      document.getElementById('btn-timer-go').addEventListener('click', function() {
+        var btnT = this;
+        btnT.style.display = 'none';
+        var numEl = document.getElementById('timer-num');
+        timerInterval = setInterval(function() {
+          timeLeft--;
+          numEl.textContent = timeLeft + ' сек';
+          if (timeLeft <= 5 && timeLeft > 0) {
+            numEl.classList.add('danger');
+            playSound('tick');
+            haptic('medium');
+          }
+          if (timeLeft <= 0) {
+            clearCardTimer();
+            numEl.textContent = '⏰ Время вышло!';
+            playSound('boom');
+            haptic('error');
+          }
+        }, 1000);
+      });
+    }
+
+    // Голосование
+    if (card.typeKey === 'vote') {
+      btnDone.textContent = '🏆 Наградить (+2)';
+      var grid = document.createElement('div');
+      grid.className = 'vote-grid';
+      for (var i = 0; i < players.length; i++) {
+        (function(idx) {
+          var item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'vote-item';
+          item.textContent = players[idx].name;
+          item.addEventListener('click', function() {
+            var all = grid.querySelectorAll('.vote-item');
+            for (var x = 0; x < all.length; x++) all[x].classList.remove('active');
+            item.classList.add('active');
+            selectedVotePlayer = idx;
+            playSound('click');
+            haptic('light');
+          });
+          grid.appendChild(item);
+        })(i);
+      }
+      area.appendChild(grid);
+    } else if (card.typeKey === 'never') {
+      btnDone.textContent = '✅ Начислить очки';
+      var gridN = document.createElement('div');
+      gridN.className = 'vote-grid';
+      for (var n = 0; n < players.length; n++) {
+        (function(idx) {
+          var item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'vote-item';
+          item.textContent = players[idx].name;
+          item.addEventListener('click', function() {
+            neverChecked[idx] = !neverChecked[idx];
+            if (neverChecked[idx]) item.classList.add('active');
+            else item.classList.remove('active');
+            playSound('click');
+            haptic('light');
+          });
+          gridN.appendChild(item);
+        })(n);
+      }
+      area.appendChild(gridN);
+    } else {
+      btnDone.textContent = '✅ Выполнено (+1)';
+    }
+  }
+
+  function nextTurn() {
+    cardIdx++;
+    playerIdx++;
+    renderCard();
+  }
+
+  document.getElementById('btn-skip').addEventListener('click', function() {
+    playSound('click');
+    haptic('light');
+    nextTurn();
+  });
+
+  document.getElementById('btn-done').addEventListener('click', function() {
+    var card = deck[cardIdx % deck.length];
+    var currentPlayer = players[playerIdx % players.length];
+
+    if (card.typeKey === 'vote') {
+      if (selectedVotePlayer !== null) {
+        players[selectedVotePlayer].score += 2;
+      }
+    } else if (card.typeKey === 'never') {
+      for (var i = 0; i < players.length; i++) {
+        if (!neverChecked[i]) players[i].score += 1;
+      }
+    } else {
+      currentPlayer.score += 1;
+      if (card.cat === 'toast') currentPlayer.toasts += 1;
+      else currentPlayer.fants += 1;
+    }
+
+    playSound(card.cat === 'toast' ? 'clink' : 'click');
+    haptic('success');
+    nextTurn();
+  });
+
+  // Поделиться в Telegram
+  document.getElementById('btn-share').addEventListener('click', function() {
+    var card = deck[cardIdx % deck.length];
+    var msg = '🎄 Новогодний Вечер 2027!
+' + card.emoji + ' ' + card.type + ': ' + card.text;
+    try {
+      if (tg && tg.openTelegramLink) {
+        tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(window.location.href) + '&text=' + encodeURIComponent(msg));
+      } else {
+        window.open('https://t.me/share/url?url=' + encodeURIComponent(window.location.href) + '&text=' + encodeURIComponent(msg), '_blank');
+      }
+    } catch (e) {}
+  });
+
+  // Финал
+  document.getElementById('btn-finish').addEventListener('click', function() {
+    clearCardTimer();
+    playSound('firework');
+    haptic('success');
+
+    var sorted = players.slice().sort(function(a, b) { return b.score - a.score; });
+    var topToast = players.slice().sort(function(a, b) { return b.toasts - a.toasts; })[0];
+    var topFant = players.slice().sort(function(a, b) { return b.fants - a.fants; })[0];
+
+    var awardsHtml = '';
+    if (sorted[0]) {
+      awardsHtml += '<div class="award-card"><div class="award-title">👑 Главная звезда вечеринки</div><div class="award-name">' + escapeHtml(sorted[0].name) + ' (' + sorted[0].score + ' очков)</div></div>';
+    }
+    if (topToast && topToast.toasts > 0) {
+      awardsHtml += '<div class="award-card"><div class="award-title">🥂 Мастер душевных тостов</div><div class="award-name">' + escapeHtml(topToast.name) + '</div></div>';
+    }
+    if (topFant && topFant.fants > 0) {
+      awardsHtml += '<div class="award-card"><div class="award-title">🎭 Король весёлых фантов</div><div class="award-name">' + escapeHtml(topFant.name) + '</div></div>';
+    }
+    document.getElementById('awards-box').innerHTML = awardsHtml;
+
+    var scoresHtml = '';
+    for (var i = 0; i < sorted.length; i++) {
+      var medal = i === 0 ? '🥇 ' : (i === 1 ? '🥈 ' : (i === 2 ? '🥉 ' : '🎄 '));
+      scoresHtml += '<div class="score-row"><span>' + medal + escapeHtml(sorted[i].name) + '</span><strong>' + sorted[i].score + '</strong></div>';
+    }
+    document.getElementById('final-scores').innerHTML = scoresHtml;
+    showScreen(screenFinal);
+  });
+
+  document.getElementById('btn-restart').addEventListener('click', function() {
+    playSound('click');
+    showScreen(screenSetup);
+  });
+
+  // Модалка счёта
+  var modalScore = document.getElementById('modal-score');
+  document.getElementById('btn-score-open').addEventListener('click', function() {
+    var sorted = players.slice().sort(function(a, b) { return b.score - a.score; });
+    var html = '';
+    for (var i = 0; i < sorted.length; i++) {
+      html += '<div class="score-row"><span>🎅 ' + escapeHtml(sorted[i].name) + '</span><strong>' + sorted[i].score + ' очков</strong></div>';
+    }
+    document.getElementById('modal-score-list').innerHTML = html;
+    modalScore.classList.add('open');
+    playSound('click');
+  });
+  document.getElementById('btn-score-close').addEventListener('click', function() {
+    modalScore.classList.remove('open');
+  });
+
+  // Модалка Бомба
+  var modalBomb = document.getElementById('modal-bomb');
+  var bombStatus = document.getElementById('bomb-status');
+  var bombTopicEl = document.getElementById('bomb-topic');
+  var btnBombStart = document.getElementById('btn-bomb-start');
+
+  function stopBomb() {
+    if (bombInterval) {
+      clearInterval(bombInterval);
+      bombInterval = null;
+    }
+    btnBombStart.disabled = false;
+    btnBombStart.textContent = '🔥 Запустить';
+  }
+
+  document.getElementById('btn-bomb-open').addEventListener('click', function() {
+    stopBomb();
+    bombStatus.textContent = '💣';
+    bombTopicEl.textContent = 'Тема: ' + BOMB_TOPICS[Math.floor(Math.random() * BOMB_TOPICS.length)];
+    modalBomb.classList.add('open');
+    playSound('click');
+  });
+
+  document.getElementById('btn-bomb-close').addEventListener('click', function() {
+    stopBomb();
+    modalBomb.classList.remove('open');
+  });
+
+  btnBombStart.addEventListener('click', function() {
+    stopBomb();
+    btnBombStart.disabled = true;
+    btnBombStart.textContent = '⏳ Тикает...';
+    bombTopicEl.textContent = 'Тема: ' + BOMB_TOPICS[Math.floor(Math.random() * BOMB_TOPICS.length)];
+    var ticksLeft = 10 + Math.floor(Math.random() * 14);
+    var toggle = false;
+    bombInterval = setInterval(function() {
+      ticksLeft--;
+      toggle = !toggle;
+      bombStatus.textContent = toggle ? '💣🔥' : '💣';
+      playSound('tick');
+      haptic('medium');
+      if (ticksLeft <= 0) {
+        stopBomb();
+        bombStatus.textContent = '💥 БУМ!';
+        playSound('boom');
+        haptic('error');
+      }
+    }, 650);
+  });
+
+  // Лёгкий безопасный снегопад на фоне
+  try {
+    var canvas = document.getElementById('snow-canvas');
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width = window.innerWidth;
+    var H = canvas.height = window.innerHeight;
+    window.addEventListener('resize', function() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    });
+    var flakes = [];
+    for (var f = 0; f < 40; f++) {
+      flakes.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 2.5 + 1,
+        s: Math.random() * 1 + 0.4
+      });
+    }
+    setInterval(function() {
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.beginPath();
+      for (var i = 0; i < flakes.length; i++) {
+        var fl = flakes[i];
+        ctx.moveTo(fl.x, fl.y);
+        ctx.arc(fl.x, fl.y, fl.r, 0, Math.PI * 2);
+        fl.y += fl.s;
+        if (fl.y > H) {
+          fl.y = -5;
+          fl.x = Math.random() * W;
+        }
+      }
+      ctx.fill();
+    }, 40);
+  } catch (e) {}
+
+  renderPlayers();
+})();
+</script>
+</body>
+</html>
