@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Новогодний Вечер 2027</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg1:#0a1122;--bg2:#14213d;--card:#182644;
+  --text:#f8fafc;--muted:#94a3b8;--accent:#f59e0b;
+  --good:#10b981;--bad:#ef4444;--glow:rgba(245,158,11,.35);
+}
+[data-theme="emerald"]{
+  --bg1:#061a14;--bg2:#0d2e23;--card:#12382b;
+  --text:#f0fdf4;--muted:#a7f3d0;--accent:#fbbf24;
+  --good:#34d399;--bad:#f87171;--glow:rgba(251,191,36,.35);
+}
+[data-theme="champagne"]{
+  --bg1:#1f0d14;--bg2:#361522;--card:#421929;
+  --text:#fff1f2;--muted:#fda4af;--accent:#fcd34d;
+  --good:#34d399;--bad:#fb7185;--glow:rgba(252,211,77,.35);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:radial-gradient(circle at top,var(--bg2),var(--bg1));
+  color:var(--text);min-height:100vh;overflow-x:hidden;
+  display:flex;flex-direction:column;align-items:center;
+}
+#snow,#fx{position:fixed;inset:0;pointer-events:none;z-index:0}
+#fx{z-index:90}
+.app{position:relative;z-index:1;width:100%;max-width:460px;padding:12px 16px 40px;display:flex;flex-direction:column;gap:12px}
+.header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:rgba(255,255,255,.06);backdrop-filter:blur(10px);border-radius:16px;border:1px solid rgba(255,255,255,.1)}
+.title{font-weight:800;font-size:16px;display:flex;align-items:center;gap:6px}
+.tools{display:flex;gap:6px}
+.icon-btn{background:rgba(255,255,255,.1);border:none;color:var(--text);width:36px;height:36px;border-radius:10px;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s}
+.icon-btn:active{transform:scale(.92)}
+.screen{display:none;flex-direction:column;gap:12px;animation:fade .25s ease}
+.screen.active{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.panel{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:700}
+.row{display:flex;gap:8px;align-items:center}
+input,select{flex:1;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.15);color:var(--text);padding:11px 12px;border-radius:12px;font-size:15px;outline:none}
+input:focus{border-color:var(--accent)}
+.btn{background:linear-gradient(135deg,var(--accent),#d97706);color:#0f172a;border:none;padding:13px 16px;border-radius:14px;font-weight:800;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 16px var(--glow);transition:.15s}
+.btn:active{transform:scale(.97)}
+.btn.sec{background:rgba(255,255,255,.12);color:var(--text);box-shadow:none}
+.btn.good{background:linear-gradient(135deg,#10b981,#059669);color:#fff;box-shadow:0 4px 15px rgba(16,185,129,.3)}
+.btn.bad{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;box-shadow:0 4px 15px rgba(239,68,68,.3)}
+.btn.sm{padding:9px 12px;font-size:13px;border-radius:11px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:rgba(255,255,255,.1);padding:6px 11px;border-radius:20px;font-size:13px;display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.08)}
+.chip button{background:none;border:none;color:var(--bad);font-weight:800;cursor:pointer;font-size:15px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);color:var(--text);padding:9px 6px;border-radius:12px;font-size:12px;font-weight:700;cursor:pointer}
+.seg button.active{background:var(--accent);color:#0f172a;border-color:var(--accent)}
+
+/* Taboo Banner */
+.taboo-banner{background:linear-gradient(90deg,#991b1b,#dc2626);border:1px solid #fca5a5;border-radius:14px;padding:10px 12px;display:none;align-items:center;justify-content:space-between;gap:8px;animation:pulseRed 1.8s infinite}
+.taboo-banner.show{display:flex}
+@keyframes pulseRed{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.5)}50%{box-shadow:0 0 16px 3px rgba(239,68,68,.45)}}
+
+/* Game Card 3D */
+.turn-bar{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.08);padding:10px 14px;border-radius:14px}
+.player-badge{display:flex;align-items:center;gap:8px}
+.avatar{width:36px;height:36px;border-radius:12px;background:var(--accent);color:#0f172a;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:16px}
+.card-wrap{perspective:1000px;height:310px;cursor:pointer}
+.card-inner{position:relative;width:100%;height:100%;transition:transform .6s cubic-bezier(.4,.2,.2,1);transform-style:preserve-3d}
+.card-wrap.flipped .card-inner{transform:rotateY(180deg)}
+.card-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:22px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.card-front{background:linear-gradient(145deg,var(--card),var(--bg1));align-items:center;justify-content:center;text-align:center;gap:12px}
+.card-back{background:linear-gradient(155deg,var(--bg2),var(--card));transform:rotateY(180deg)}
+.badge{align-self:flex-start;padding:5px 10px;border-radius:10px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;background:rgba(255,255,255,.12)}
+.card-text{font-size:19px;font-weight:700;line-height:1.38;text-align:center;margin:auto 0}
+.card-sub{font-size:13px;color:var(--muted);text-align:center}
+.timer-box{display:flex;align-items:center;justify-content:center;gap:10px;background:rgba(0,0,0,.28);padding:8px 14px;border-radius:12px}
+.timer-val{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--accent)}
+
+/* Group & Bomb interactive overlays inside card or modal */
+.vote-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:220px;overflow-y:auto}
+.vote-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:var(--text);padding:10px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.vote-btn.picked{background:var(--good);color:#06281e;border-color:var(--good)}
+
+/* Modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(6px);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.open{display:flex}
+.modal-box{background:var(--bg2);border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:20px;width:100%;max-width:410px;display:flex;flex-direction:column;gap:14px;text-align:center;animation:fade .2s ease}
+.wheel-circle{width:170px;height:170px;border-radius:50%;margin:0 auto;border:6px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:44px;background:radial-gradient(circle,var(--card),var(--bg1));transition:transform 2.4s cubic-bezier(.15,.85,.25,1)}
+.bomb-pulse{font-size:64px;animation:bombBeat .5s infinite alternate}
+@keyframes bombBeat{from{transform:scale(1)}to{transform:scale(1.18)}}
+.podium{display:flex;flex-direction:column;gap:8px}
+.podium-item{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.08);padding:10px 14px;border-radius:14px;font-weight:700}
+.nom-badge{font-size:12px;color:var(--accent);font-weight:600;display:block;text-align:left}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<canvas id="fx"></canvas>
+
+<div class="app">
+  <div class="header">
+    <div class="title">🎄 Новогодний Вечер <span style="color:var(--accent)">2027</span></div>
+    <div class="tools">
+      <button class="icon-btn" id="btnSound" title="Звук">🔊</button>
+      <button class="icon-btn" id="btnTheme" title="Тема">🎨</button>
+      <button class="icon-btn" id="btnMini" title="Мини-игры">🎲</button>
+      <button class="icon-btn" id="btnRules" title="Счёт и роли">🏆</button>
+    </div>
+  </div>
+
+  <!-- Taboo active banner -->
+  <div class="taboo-banner" id="tabooBanner">
+    <div style="font-size:13px;line-height:1.25">
+      🚫 <b>ЗАПРЕТ (<span id="tabooLeft">3</span> хода):</b><br>
+      Слово «<span id="tabooWord" style="text-decoration:underline"></span>»
+    </div>
+    <button class="btn bad sm" id="btnTabooCatch">Кто сказал? 😈</button>
+  </div>
+
+  <!-- SETUP SCREEN -->
+  <div class="screen active" id="scrSetup">
+    <div class="panel">
+      <div class="label">1. Игроки (2–12 человек)</div>
+      <div class="row">
+        <input id="inpName" placeholder="Имя игрока..." maxlength="16">
+        <button class="btn sm" id="btnAddPlayer">+ Добавить</button>
+      </div>
+      <div class="chips" id="playerList"></div>
+    </div>
+
+    <div class="panel">
+      <div class="label">2. Режим вечеринки</div>
+      <div class="seg" id="modeSeg">
+        <button data-mode="family" class="active">👨‍👩‍👧‍👦 Семейный</button>
+        <button data-mode="party">🥳 Вечеринка</button>
+        <button data-mode="hot">🌶️ 18+</button>
+      </div>
+
+      <div class="label" style="margin-top:4px">3. Длина колоды</div>
+      <div class="seg" id="lenSeg">
+        <button data-len="15">15 карт</button>
+        <button data-len="25" class="active">25 карт</button>
+        <button data-len="40">40 карт</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="label">4. Свой вопрос в колоду (до 5 шт.)</div>
+      <div class="row">
+        <input id="inpCustom" placeholder="Ваш вопрос или задание..." maxlength="110">
+        <button class="btn sec sm" id="btnAddCustom">+</button>
+      </div>
+      <div id="customCount" style="font-size:12px;color:var(--muted)">Добавлено своих карт: 0 / 5</div>
+    </div>
+
+    <button class="btn" id="btnStart">✨ Начать праздник</button>
+    <button class="btn sec" id="btnResume" style="display:none">▶️ Продолжить прошлую игру</button>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="screen" id="scrGame">
+    <div class="turn-bar">
+      <div class="player-badge">
+        <div class="avatar" id="curAvatar">А</div>
+        <div>
+          <div style="font-weight:800;font-size:15px" id="curName">Игрок</div>
+          <div style="font-size:11px;color:var(--accent)" id="curRole">Роль</div>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-weight:800;font-size:14px" id="cardProgress">1 / 25</div>
+        <div style="font-size:11px;color:var(--muted)" id="curScore">0 баллов</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn sec sm" style="flex:1" id="btnMission">🕵️ Моя тайная миссия</button>
+      <button class="btn sec sm" id="btnShareCard" title="Отправить карточку в чат">📤 В чат</button>
+    </div>
+
+    <div class="card-wrap" id="cardWrap">
+      <div class="card-inner">
+        <div class="card-face card-front">
+          <div style="font-size:52px" id="frontIcon">🎁</div>
+          <div style="font-weight:800;font-size:19px">Ход игрока <span id="frontName" style="color:var(--accent)"></span></div>
+          <div style="font-size:13px;color:var(--muted)">Нажми на карту, чтобы открыть задание</div>
+        </div>
+        <div class="card-face card-back">
+          <div class="row" style="justify-content:space-between">
+            <span class="badge" id="cardType">Вопрос</span>
+            <button class="icon-btn" id="btnSwap" style="width:30px;height:30px;font-size:14px" title="Заменить карту">🔄</button>
+          </div>
+          <div class="card-text" id="cardText">Текст карточки</div>
+          <div id="groupArea" style="display:none"></div>
+          <div class="card-sub" id="cardHint">Ответь честно и передай ход</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="timer-box">
+      <span>⏱️ Таймер:</span>
+      <span class="timer-val" id="timerVal">30</span>
+      <button class="btn sec sm" id="btnTimer">Старт</button>
+      <button class="btn sec sm" id="btnFant">🎲 Фант</button>
+    </div>
+
+    <div class="row" id="actionRow">
+      <button class="btn bad" style="flex:1" id="btnFail">❌ Пас / Фант</button>
+      <button class="btn good" style="flex:1" id="btnDone">✅ Выполнено (+1)</button>
+    </div>
+  </div>
+
+  <!-- FINAL SCREEN -->
+  <div class="screen" id="scrFinal">
+    <div class="panel" style="text-align:center">
+      <div style="font-size:48px">🎆🏆🥂</div>
+      <div style="font-size:22px;font-weight:900">С Новым 2027 Годом!</div>
+      <div style="font-size:13px;color:var(--muted)">Итоги праздничной вечеринки</div>
+      <div class="podium" id="finalPodium"></div>
+    </div>
+
+    <div class="panel" style="text-align:center">
+      <div class="label">🔮 Предсказание на 2027 год</div>
+      <div id="prophecyText" style="font-size:15px;font-weight:600;line-height:1.4">Нажми кнопку ниже, чтобы узнать, что ждёт в 2027 году!</div>
+      <button class="btn sec sm" id="btnProphecy">✨ Вытянуть предсказание</button>
+    </div>
+
+    <button class="btn good" id="btnShareFinal">📲 Отправить итоги в Telegram</button>
+    <button class="btn" id="btnNewGame">🔄 Новая игра</button>
+  </div>
+</div>
+
+<!-- UNIVERSAL MODAL -->
+<div class="modal" id="modal">
+  <div class="modal-box" id="modalBody"></div>
+</div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const haptic = (type='light') => {
+  try {
+    if (!tg?.HapticFeedback) return;
+    if (['error','success','warning'].includes(type)) tg.HapticFeedback.notificationOccurred(type);
+    else tg.HapticFeedback.impactOccurred(type);
+  } catch(e){}
+};
+
+/* --- DISTINCT PROCEDURAL WEB AUDIO ENGINE --- */
+const SFX = (() => {
+  let ctx = null;
+  let muted = false;
+  const init = () => { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); };
+
+  const playNote = (freq, start, dur, type='sine', vol=0.2, slideTo=null) => {
+    if (muted) return; init();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, ctx.currentTime + start);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + start + dur);
+    g.gain.setValueAtTime(0.001, ctx.currentTime + start);
+    g.gain.linearRampToValueAtTime(vol, ctx.currentTime + start + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(ctx.currentTime + start); o.stop(ctx.currentTime + start + dur + 0.02);
+  };
+
+  const noise = (start, dur, vol=0.15, filterFreq=1000, filterType='bandpass') => {
+    if (muted) return; init();
+    const len = ctx.sampleRate * dur;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const flt = ctx.createBiquadFilter(); flt.type = filterType; flt.frequency.value = filterFreq;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, ctx.currentTime + start);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + dur);
+    src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+    src.start(ctx.currentTime + start);
+  };
+
+  return {
+    toggle() { muted = !muted; return !muted; },
+    isOn() { return !muted; },
+    // 1. Переворот карты — мягкий шелест + колокольчик
+    flip() {
+      noise(0, 0.12, 0.12, 2400, 'highpass');
+      playNote(1318.5, 0.04, 0.25, 'sine', 0.12);
+    },
+    // 2. Звон хрустальных бокалов (Тост)
+    toast() {
+      [2217, 3322, 4435].forEach((f, i) => playNote(f, 0, 1.3 - i*0.2, 'sine', 0.14 - i*0.03));
+      [2349, 3520, 4698].forEach((f, i) => playNote(f, 0.08, 1.4 - i*0.2, 'sine', 0.14 - i*0.03));
+      noise(0.15, 0.5, 0.04, 5000, 'highpass'); // шипение пузырьков
+    },
+    // 3. Кремлёвские куранты (перезвон + глубокий удар колокола)
+    chimes() {
+      const melody = [659.25, 523.25, 587.33, 392.00, 392.00, 587.33, 659.25, 523.25];
+      melody.forEach((f, i) => {
+        playNote(f, i * 0.34, 0.6, 'triangle', 0.18);
+        playNote(f * 2, i * 0.34, 0.4, 'sine', 0.07);
+      });
+      // Глубокий бой курантов
+      [2.9, 3.8].forEach(t => {
+        playNote(130.81, t, 1.5, 'sine', 0.32);
+        playNote(196.00, t, 1.2, 'triangle', 0.16);
+        playNote(261.63, t, 0.9, 'sine', 0.1);
+      });
+    },
+    // 4. Салют и фейерверки (свист ракеты + басовый взрыв + россыпь искр)
+    firework() {
+      [0, 0.65, 1.3].forEach((offset, idx) => {
+        // Свист вверх
+        playNote(450 + idx*80, offset, 0.35, 'sine', 0.08, 1600 + idx*200);
+        // Взрыв
+        playNote(110, offset + 0.35, 0.45, 'sine', 0.32, 32);
+        noise(offset + 0.35, 0.65, 0.25, 650, 'lowpass');
+        // Треск искр
+        for (let s = 0; s < 6; s++) {
+          playNote(1800 + Math.random()*2200, offset + 0.42 + s*0.07, 0.12, 'sine', 0.06);
+        }
+      });
+    },
+    // 5. Тиканье таймера и бомбы
+    tick(urgent=false) {
+      playNote(urgent ? 980 : 720, 0, 0.05, 'triangle', urgent ? 0.18 : 0.09);
+    },
+    // 6. Взрыв бомбы / провал
+    boom() {
+      playNote(130, 0, 0.65, 'sawtooth', 0.3, 28);
+      noise(0, 0.7, 0.32, 420, 'lowpass');
+    },
+    // 7. Начисление балла / успех
+    win() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playNote(f, i*0.07, 0.25, 'triangle', 0.16));
+    },
+    // 8. Тревога (Запретное слово / Гринч)
+    alarm() {
+      [440, 349.23, 440, 349.23].forEach((f, i) => playNote(f, i*0.12, 0.11, 'sawtooth', 0.14));
+    }
+  };
+})();
+
+/* --- DATA POOLS --- */
+const ROLES = [
+  '🎅 Дед Мороз на полставки', '🥂 Министр тостов', '🕵️ Тайный агент Оливье',
+  '🎄 Хранитель гирлянды', '🍾 Повелитель пробок', '❄️ Снежный барс',
+  '🎭 Душа компании', '🔮 Предсказатель 2027', '🦌 Главный по мандаринам'
+];
+
+const MISSIONS = [
+  'Незаметно вставь в свою речь слово «единорог» и не спались.',
+  'Чокнись со всеми за столом хотя бы 2 раза за игру.',
+  'Сделай искренний комплимент игроку слева до конца партии.',
+  'Повтори любую позу другого игрока так, чтобы он не заметил.',
+  'Произнеси тост за самого неожиданного персонажа.',
+  'Убеди кого-то поменяться с тобой местами или напитками.'
+];
+
+const TABOO_WORDS = ['Новый год', 'Оливье', 'Пить', 'Да', 'Нет', '2027', 'Ёлка', 'Подарок'];
+
+const FANTS = [
+  'Скажи поздравление с набитым ртом (воображаемым мандарином).',
+  'Изобрази бой курантов всеми частями тела 10 секунд.',
+  'Придумай рекламный слоган для вчерашнего салата.',
+  'Поздравь компанию голосом диктора новостей.',
+  'Сделай селфи с самым смешным выражением лица.',
+  'Опиши 2026 год тремя звуками без слов.'
+];
+
+const PROPHECIES = [
+  'В 2027 году тебя ждёт спонтанное путешествие, которое начнётся с фразы «А поехали!».',
+  'Финансовая удача в 2027-м постучится в тот момент, когда ты будешь просто отдыхать.',
+  'В новом году ты освоишь навык, которым будешь хвастаться на следующей вечеринке.',
+  '2027 год принесёт знакомство, которое перевернёт твои планы в лучшую сторону.',
+  'Главный девиз твоего 2027 года: «Меньше суеты — больше кайфа и бонусов!».',
+  'Весной 2027 тебя ждёт приятный сюрприз, о котором ты даже не загадывал под куранты.'
+];
+
+const CARDS_DB = {
+  family: [
+    {t:'Вопрос', text:'Какое самое тёплое или смешное воспоминание у тебя осталось от 2026 года?'},
+    {t:'Вопрос', text:'Какой новогодний фильм ты готов пересматривать каждый декабрь?'},
+    {t:'Действие', text:'Покажи без слов новогодний атрибут, а остальные пусть угадают за 20 секунд!'},
+    {t:'Тост 🥂', text:'Скажи короткий, но душевный тост за тех, кто сейчас рядом!', sfx:'toast'},
+    {t:'Вопрос', text:'Какой самый необычный или запоминающийся подарок тебе дарили в детстве?'},
+    {t:'Для всех 👥', group:'vote', text:'ГОЛОСОВАНИЕ: Кто за этим столом быстрее всех съедает все мандарины?'},
+    {t:'Я никогда не 🙅', group:'never', text:'Я НИКОГДА не засыпал(а) в новогоднюю ночь до 01:00! Нажмите на тех, кто засыпал.'},
+    {t:'Бомба 💣', group:'bomb', text:'ПЕРЕДАЙ ТЕЛЕФОН! Называй по очереди новогодние блюда, пока не рванёт!'},
+    {t:'Вопрос', text:'Если бы можно было загадать одно желание для всех присутствующих, что бы это было?'},
+    {t:'Действие', text:'Спой первую строчку любой зимней песни — остальные должны хором продолжить!'},
+    {t:'Для всех 👥', group:'vote', text:'ГОЛОСОВАНИЕ: Кто из нас с большей вероятностью уедет встречать следующий Новый год в тёплые страны?'},
+    {t:'Вопрос', text:'Какую новую привычку или хобби ты хочешь завести в 2027 году?'}
+  ],
+  party: [
+    {t:'Вопрос', text:'Самая нелепая история, которая случилась с тобой на вечеринке или корпоративе?'},
+    {t:'Тост 🥂', text:'Тост-экспромт! Включи в него слова «дракон», «премия» и «шампанское»!', sfx:'toast'},
+    {t:'Для всех 👥', group:'vote', text:'ГОЛОСОВАНИЕ: Кто завтра утром скажет «Больше ни капли» и не сдержит слово?'},
+    {t:'Я никогда не 🙅', group:'never', text:'Я НИКОГДА не писал(а) бывшим в новогоднюю ночь! Отметьте тех, кто грешил.'},
+    {t:'Бомба 💣', group:'bomb', text:'ГОРЯЧАЯ БОМБА! Называй отмазки, почему опоздал 1 января, и передавай телефон!'},
+    {t:'Действие', text:'Изобрази человека, который 1 января в 14:00 впервые открыл холодильник.'},
+    {t:'Вопрос', text:'Какой поступок в 2026 году заставил тебя гордиться собой?'},
+    {t:'Для всех 👥', group:'vote', text:'ГОЛОСОВАНИЕ: Кто из присутствующих лучше всех выкрутится из любой неловкой ситуации?'},
+    {t:'Джокер 🎁', text:'ПОДАРОК СУДЬБЫ: Подари +2 балла любому игроку за столом (кроме себя)!' , bonus:2},
+    {t:'Я никогда не 🙅', group:'never', text:'Я НИКОГДА не терял(а) телефон, ключи или шапку после гулянки!'},
+    {t:'Бомба 💣', group:'bomb', text:'БЛИЦ-БОМБА! Называй причины выпить прямо сейчас и передавай телефон по кругу!'},
+    {t:'Вопрос', text:'Если бы о нашей сегодняшней вечеринке сняли фильм, как бы он назывался?'}
+  ],
+  hot: [
+    {t:'Вопрос 🌶️', text:'Какой самый смелый или авантюрный поступок ты совершил(а) в 2026 году?'},
+    {t:'Для всех 👥', group:'vote', text:'ГОЛОСОВАНИЕ: У кого за этим столом самая бурная личная жизнь?'},
+    {t:'Я никогда не 🙅', group:'never', text:'Я НИКОГДА не целовался(ась) под бой курантов с человеком, чьё имя плохо помнил(а)!'},
+    {t:'Вопрос 🌶️', text:'С кем из присутствующих ты бы согласился(ась) застрять в лифте на всю новогоднюю ночь?'},
+    {t:'Тост 🥂', text:'Произнеси самый соблазнительный тост так, будто снимаешься в рекламе парфюма!', sfx:'toast'},
+    {t:'Бомба 💣', group:'bomb', text:'БОМБА 18+! Называй места, где точно не стоит встречать Новый год, и передавай телефон!'},
+    {t:'Я никогда не 🙅', group:'never', text:'Я НИКОГДА не отправлял(а) пикантное сообщение не в тот чат!'},
+    {t:'Действие 🌶️', text:'Сделай комплимент игроку напротив, глядя прямо в глаза и не улыбаясь 10 секунд.'},
+    {t:'Для всех 👥', group:'vote', text:'ГОЛОСОВАНИЕ: Кто из нас чаще всех влюбляется с первого взгляда?'},
+    {t:'Вопрос 🌶️', text:'Какую тайную фантазию или желание ты бы хотел(а) исполнить в 2027 году?'},
+    {t:'Гринч 😈', text:'ГРИНЧ УКРАЛ БАЛЛЫ! Забери 1 балл у лидера таблицы (или выполни фант).', steal:1},
+    {t:'Вопрос 🌶️', text:'Какой самый странный подкат тебе делали или делал(а) ты?'}
+  ]
+};
+
+/* --- STATE --- */
+let state = {
+  players: ['Олег', 'Аня', 'Макс'],
+  scores: {},
+  stats: {}, // {toasts, fants, fails, votes}
+  roles: {},
+  missions: {},
+  customCards: [],
+  mode: 'family',
+  deckLen: 25,
+  deck: [],
+  idx: 0,
+  turn: 0,
+  flipped: false,
+  taboo: null, // {word, left}
+  theme: 'night'
+};
+
+const themes = ['night', 'emerald', 'champagne'];
+const save = () => localStorage.setItem('ny2027_v2', JSON.stringify(state));
+const load = () => {
+  try {
+    const raw = localStorage.getItem('ny2027_v2');
+    if (raw) return JSON.parse(raw);
+  } catch(e){}
+  return null;
+};
+
+/* --- UI REFS --- */
+const $ = id => document.getElementById(id);
+const showScreen = id => {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+};
+
+/* --- RENDER SETUP --- */
+function renderPlayers() {
+  const box = $('playerList'); box.innerHTML = '';
+  state.players.forEach((p, i) => {
+    const c = document.createElement('div'); c.className = 'chip';
+    c.innerHTML = `<span>${p}</span>${state.players.length > 2 ? `<button data-i="${i}">×</button>` : ''}`;
+    box.appendChild(c);
+  });
+  box.querySelectorAll('button').forEach(b => b.onclick = () => {
+    state.players.splice(+b.dataset.i, 1); renderPlayers();
+  });
+}
+
+$('btnAddPlayer').onclick = () => {
+  const v = $('inpName').value.trim();
+  if (!v || state.players.length >= 12 || state.players.includes(v)) return;
+  state.players.push(v); $('inpName').value = ''; haptic('light'); renderPlayers();
+};
+$('inpName').onkeydown = e => { if (e.key === 'Enter') $('btnAddPlayer').click(); };
+
+document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#modeSeg button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); state.mode = b.dataset.mode; haptic('light');
+});
+
+document.querySelectorAll('#lenSeg button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#lenSeg button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); state.deckLen = +b.dataset.len; haptic('light');
+});
+
+$('btnAddCustom').onclick = () => {
+  const v = $('inpCustom').value.trim();
+  if (!v || state.customCards.length >= 5) return;
+  state.customCards.push({t:'Своя карта ⭐', text: v});
+  $('inpCustom').value = '';
+  $('customCount').textContent = `Добавлено своих карт: ${state.customCards.length} / 5`;
+  haptic('light');
+};
+
+/* --- BUILD DECK --- */
+function buildDeck() {
+  let pool = [...CARDS_DB[state.mode], ...state.customCards];
+  // Inject 2 Taboo event cards
+  pool.push({t:'🚫 Запретное слово', tabooEvent:true, text:'ВНИМАНИЕ! На ближайшие 3 хода для ВСЕХ запрещено слово! Кто скажет — получает штрафной фант.'});
+  pool.push({t:'🚫 Запретное слово', tabooEvent:true, text:'ОПАСНАЯ ЗОНА! На 3 хода вводится запретное слово. Следите за языком!'});
+  let res = [];
+  while (res.length < state.deckLen) {
+    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    res.push(...shuffled);
+  }
+  return res.slice(0, state.deckLen);
+}
+
+/* --- START & TURN --- */
+$('btnStart').onclick = () => {
+  if (state.players.length < 2) return;
+  state.scores = {}; state.stats = {}; state.roles = {}; state.missions = {};
+  const rShuf = [...ROLES].sort(() => Math.random() - 0.5);
+  const mShuf = [...MISSIONS].sort(() => Math.random() - 0.5);
+  state.players.forEach((p, i) => {
+    state.scores[p] = 0;
+    state.stats[p] = {toasts:0, fants:0, fails:0, votes:0};
+    state.roles[p] = rShuf[i % rShuf.length];
+    state.missions[p] = mShuf[i % mShuf.length];
+  });
+  state.deck = buildDeck();
+  state.idx = 0; state.turn = 0; state.flipped = false; state.taboo = null;
+  SFX.chimes(); haptic('success');
+  save(); renderTurn(); showScreen('scrGame');
+};
+
+const savedGame = load();
+if (savedGame && savedGame.deck && savedGame.idx < savedGame.deck.length) {
+  $('btnResume').style.display = 'flex';
+  $('btnResume').onclick = () => { state = savedGame; renderTurn(); showScreen('scrGame'); };
+}
+
+function updateTabooBanner() {
+  if (state.taboo && state.taboo.left > 0) {
+    $('tabooBanner').classList.add('show');
+    $('tabooWord').textContent = state.taboo.word;
+    $('tabooLeft').textContent = state.taboo.left;
+  } else {
+    state.taboo = null;
+    $('tabooBanner').classList.remove('show');
+  }
+}
+
+function renderTurn() {
+  stopTimer();
+  const p = state.players[state.turn];
+  const card = state.deck[state.idx];
+  $('curAvatar').textContent = p[0].toUpperCase();
+  $('curName').textContent = p;
+  $('curRole').textContent = state.roles[p];
+  $('curScore').textContent = `${state.scores[p]} баллов`;
+  $('cardProgress').textContent = `${state.idx + 1} / ${state.deck.length}`;
+  $('frontName').textContent = p;
+  $('frontIcon').textContent = card.group === 'bomb' ? '💣' : card.group ? '👥' : card.tabooEvent ? '🚫' : '🎁';
+
+  $('cardWrap').classList.remove('flipped');
+  state.flipped = false;
+
+  $('cardType').textContent = card.t;
+  $('cardText').textContent = card.text;
+  $('groupArea').style.display = 'none';
+  $('groupArea').innerHTML = '';
+  $('cardHint').textContent = 'Выполни задание или выбери действие ниже';
+
+  updateTabooBanner();
+}
+
+$('cardWrap').onclick = e => {
+  if (e.target.closest('button') || e.target.closest('#groupArea')) return;
+  if (state.flipped) return;
+  state.flipped = true;
+  $('cardWrap').classList.add('flipped');
+  const card = state.deck[state.idx];
+
+  if (card.sfx === 'toast') { SFX.toast(); state.stats[state.players[state.turn]].toasts++; }
+  else if (card.tabooEvent) {
+    SFX.alarm();
+    const w = TABOO_WORDS[Math.floor(Math.random() * TABOO_WORDS.length)];
+    state.taboo = {word: w, left: 3};
+    $('cardText').textContent = `ЗАПРЕТНОЕ СЛОВО НА 3 ХОДА: «${w.toUpperCase()}»! Кто произнесёт — тянет штрафной фант!`;
+    updateTabooBanner();
+  } else {
+    SFX.flip();
+  }
+  haptic('medium');
+
+  // Interactive Group Modes
+  if (card.group === 'vote') {
+    $('cardHint').textContent = 'Нажмите на победителя голосования (+2 балла):';
+    const area = $('groupArea'); area.style.display = 'block';
+    area.innerHTML = `<div class="vote-grid">${state.players.map(pl => `<button class="vote-btn" data-pl="${pl}"><span>${pl}</span><span>+2 🏆</span></button>`).join('')}</div>`;
+    area.querySelectorAll('.vote-btn').forEach(b => b.onclick = () => {
+      const winner = b.dataset.pl;
+      state.scores[winner] += 2; state.stats[winner].votes++;
+      SFX.win(); haptic('success');
+      nextTurn();
+    });
+  } else if (card.group === 'never') {
+    $('cardHint').textContent = 'Отметьте всех, кто это делал (-1 или штрафной глоток), затем жмите «Готово»:';
+    const area = $('groupArea'); area.style.display = 'block';
+    const picked = new Set();
+    area.innerHTML = `<div class="vote-grid">${state.players.map(pl => `<button class="vote-btn" data-pl="${pl}"><span>${pl}</span><span>🙋</span></button>`).join('')}</div>`;
+    area.querySelectorAll('.vote-btn').forEach(b => b.onclick = () => {
+      const pl = b.dataset.pl;
+      if (picked.has(pl)) { picked.delete(pl); b.classList.remove('picked'); }
+      else { picked.add(pl); b.classList.add('picked'); state.stats[pl].fails++; }
+      haptic('light');
+    });
+  } else if (card.group === 'bomb') {
+    $('cardHint').textContent = 'Запусти бомбу и передавай телефон по кругу!';
+    const area = $('groupArea'); area.style.display = 'block';
+    area.innerHTML = `<button class="btn bad" style="width:100%" id="btnStartBomb">💣 Запустить таймер бомбы</button>`;
+    $('btnStartBomb').onclick = () => openBombModal(card.text);
+  }
+};
+
+$('btnSwap').onclick = e => {
+  e.stopPropagation();
+  const pool = CARDS_DB[state.mode];
+  state.deck[state.idx] = pool[Math.floor(Math.random() * pool.length)];
+  SFX.flip(); haptic('light'); renderTurn();
+};
+
+function nextTurn() {
+  if (state.taboo) { state.taboo.left--; updateTabooBanner(); }
+  state.idx++;
+  state.turn = (state.turn + 1) % state.players.length;
+  if (state.idx >= state.deck.length) {
+    finishGame();
+  } else {
+    save(); renderTurn();
+  }
+}
+
+$('btnDone').onclick = () => {
+  const p = state.players[state.turn];
+  const card = state.deck[state.idx];
+  state.scores[p] += (card.bonus || 1);
+  if (card.steal) {
+    const leader = [...state.players].sort((a,b) => state.scores[b] - state.scores[a])[0];
+    if (leader !== p && state.scores[leader] > 0) { state.scores[leader]--; state.scores[p]++; }
+  }
+  SFX.win(); haptic('success'); nextTurn();
+};
+
+$('btnFail').onclick = () => {
+  const p = state.players[state.turn];
+  state.stats[p].fails++; state.stats[p].fants++;
+  SFX.boom(); haptic('error');
+  const f = FANTS[Math.floor(Math.random() * FANTS.length)];
+  openModal(`<h3>😈 Штрафной фант для ${p}!</h3><p style="font-size:16px;line-height:1.4">${f}</p><button class="btn" id="mClose">Выполнено, дальше ➡️</button>`, () => {
+    closeModal(); nextTurn();
+  });
+};
+
+/* --- TIMER --- */
+let timerInt = null, timeLeft = 30;
+function stopTimer() { clearInterval(timerInt); timerInt = null; timeLeft = 30; $('timerVal').textContent = '30'; $('btnTimer').textContent = 'Старт'; }
+$('btnTimer').onclick = () => {
+  if (timerInt) { stopTimer(); return; }
+  $('btnTimer').textContent = 'Стоп';
+  timerInt = setInterval(() => {
+    timeLeft--;
+    $('timerVal').textContent = timeLeft;
+    SFX.tick(timeLeft <= 5);
+    if (timeLeft <= 5) haptic('medium');
+    if (timeLeft <= 0) {
+      stopTimer(); SFX.boom(); haptic('error');
+      const f = FANTS[Math.floor(Math.random() * FANTS.length)];
+      openModal(`<h3>⏰ Время вышло!</h3><p>Штрафной фант:</p><p style="font-weight:700;color:var(--accent)">${f}</p><button class="btn" id="mClose">Понятно</button>`);
+    }
+  }, 1000);
+};
+
+$('btnFant').onclick = () => {
+  state.stats[state.players[state.turn]].fants++;
+  const f = FANTS[Math.floor(Math.random() * FANTS.length)];
+  SFX.flip(); haptic('medium');
+  openModal(`<h3>🎲 Случайный фант</h3><p style="font-size:17px;font-weight:700">${f}</p><button class="btn" id="mClose">Готово</button>`);
+};
+
+/* --- TABOO CATCH --- */
+$('btnTabooCatch').onclick = () => {
+  SFX.alarm(); haptic('error');
+  const f = FANTS[Math.floor(Math.random() * FANTS.length)];
+  openModal(`
+    <h3>🚫 Попался на слове «${state.taboo?.word}»!</h3>
+    <p style="font-size:14px;color:var(--muted)">Кто сказал запретное слово? Нажмите имя для штрафа (-1 балл) и выполните фант:</p>
+    <div class="vote-grid">${state.players.map(pl => `<button class="vote-btn" data-p="${pl}"><span>${pl}</span><span>-1 😈</span></button>`).join('')}</div>
+    <div style="background:rgba(0,0,0,.25);padding:10px;border-radius:12px;font-size:14px"><b>Фант:</b> ${f}</div>
+    <button class="btn sec" id="mClose">Закрыть</button>
+  `);
+  document.querySelectorAll('#modalBody .vote-btn').forEach(b => b.onclick = () => {
+    const pl = b.dataset.p;
+    state.scores[pl] = Math.max(0, state.scores[pl] - 1);
+    state.stats[pl].fants++;
+    $('curScore').textContent = `${state.scores[state.players[state.turn]]} баллов`;
+    closeModal();
+  });
+};
+
+/* --- BOMB MINI-GAME --- */
+function openBombModal(promptText) {
+  let bombSec = 10 + Math.floor(Math.random() * 14);
+  openModal(`
+    <h3>💣 БОМБА ТИКАЕТ!</h3>
+    <p style="font-size:14px">${promptText}</p>
+    <div class="bomb-pulse">💣</div>
+    <div style="font-size:13px;color:var(--accent)">Называй ответ и СРОЧНО передавай телефон дальше!</div>
+  `);
+  const bInt = setInterval(() => {
+    bombSec--;
+    SFX.tick(bombSec <= 4);
+    haptic(bombSec <= 4 ? 'heavy' : 'light');
+    if (bombSec <= 0) {
+      clearInterval(bInt);
+      SFX.boom(); haptic('error');
+      const f = FANTS[Math.floor(Math.random() * FANTS.length)];
+      openModal(`
+        <div style="font-size:58px">💥</div>
+        <h3>БА-БАХ! Бомба взорвалась!</h3>
+        <p style="font-size:14px">У кого телефон в руках — выполняет фант:</p>
+        <p style="font-weight:700;color:var(--accent)">${f}</p>
+        <button class="btn" id="mClose">Продолжить игру ➡️</button>
+      `, () => { closeModal(); nextTurn(); });
+    }
+  }, 850);
+}
+
+/* --- HEADER TOOLS & MINI-GAMES --- */
+$('btnSound').onclick = () => {
+  const on = SFX.toggle();
+  $('btnSound').textContent = on ? '🔊' : '🔇';
+  if (on) SFX.flip();
+};
+
+$('btnTheme').onclick = () => {
+  const next = themes[(themes.indexOf(state.theme) + 1) % themes.length];
+  state.theme = next;
+  if (next === 'night') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', next);
+  haptic('light');
+};
+
+$('btnMission').onclick = () => {
+  const p = state.players[state.turn];
+  openModal(`<h3>🕵️ Секретно для ${p}</h3><p style="font-size:15px;line-height:1.4">${state.missions[p]}</p><p style="font-size:12px;color:var(--muted)">За выполнение в конце игры: +3 балла!</p><button class="btn" id="mClose">Спрятать</button>`);
+};
+
+$('btnShareCard').onclick = () => {
+  const card = state.deck[state.idx];
+  const txt = encodeURIComponent(`🎄 Новогодний Вечер 2027
+Карточка: ${card.text}
+А как бы ответили вы? 🥂`);
+  const url = `https://t.me/share/url?url=${encodeURIComponent('https://t.me/olegny2027_bot/play')}&text=${txt}`;
+  if (tg?.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank');
+};
+
+$('btnRules').onclick = () => {
+  const sorted = [...state.players].sort((a,b) => (state.scores[b]||0) - (state.scores[a]||0));
+  openModal(`
+    <h3>🏆 Текущий счёт</h3>
+    <div class="podium">${sorted.map((p,i) => `<div class="podium-item"><span>${i+1}. ${p}</span><span style="color:var(--accent)">${state.scores[p]||0} б.</span></div>`).join('')}</div>
+    <button class="btn" id="mClose">Закрыть</button>
+  `);
+};
+
+$('btnMini').onclick = () => {
+  openModal(`
+    <h3>🎲 Мини-игры в любой момент</h3>
+    <button class="btn" id="mgWheel">🎡 Колесо Фортуны</button>
+    <button class="btn bad" id="mgBomb">💣 Запустить «Бомбу»</button>
+    <button class="btn sec" id="mgToast">🥂 Быстрый Тост</button>
+    <button class="btn sec" id="mClose">Отмена</button>
+  `);
+  $('mgWheel').onclick = () => {
+    const sectors = ['+2 балла 🎁', 'Штрафной фант 😈', 'Тост за тебя 🥂', 'Поменяйся местом 🔄', 'Секрет на ушко 🤫', 'Все пьют до дна 🍾'];
+    const pick = sectors[Math.floor(Math.random() * sectors.length)];
+    openModal(`<h3>🎡 Колесо Фортуны</h3><div class="wheel-circle" id="wheelEl">🎄</div><div id="wheelRes" style="font-weight:800;font-size:17px;min-height:24px">Крутим...</div><button class="btn" id="mClose">Готово</button>`);
+    setTimeout(() => { $('wheelEl').style.transform = `rotate(${720 + Math.floor(Math.random()*360)}deg)`; SFX.flip(); }, 50);
+    setTimeout(() => { $('wheelRes').textContent = pick; SFX.win(); haptic('success'); }, 2450);
+  };
+  $('mgBomb').onclick = () => openBombModal('Называй любой новогодний фильм или песню и передавай телефон!');
+  $('mgToast').onclick = () => {
+    SFX.toast(); haptic('success');
+    openModal(`<h3>🥂 Праздничный тост!</h3><p style="font-size:16px">Поднимаем бокалы за то, чтобы в 2027 году поводов для встреч было в два раза больше, а проблем — в десять раз меньше!</p><button class="btn" id="mClose">Чокнемся! 🥂</button>`);
+  };
+};
+
+/* --- FINAL & NOMINATIONS --- */
+function finishGame() {
+  localStorage.removeItem('ny2027_v2');
+  SFX.chimes();
+  setTimeout(() => SFX.firework(), 1200);
+  launchFireworks();
+  haptic('success');
+
+  const sorted = [...state.players].sort((a,b) => state.scores[b] - state.scores[a]);
+  const getNomination = (p, rank) => {
+    const st = state.stats[p];
+    if (rank === 0) return '👑 Главная звезда вечеринки';
+    if (st.toasts > 0) return '🥂 Мастер душевных тостов';
+    if (st.fants >= 2) return '🎭 Король весёлых фантов';
+    if (st.votes > 0) return '🔥 Любимчик публики';
+    return '✨ Хранитель новогоднего уюта';
+  };
+
+  $('finalPodium').innerHTML = sorted.map((p, i) => `
+    <div class="podium-item">
+      <div>
+        <div>${['🥇','🥈','🥉'][i] || '🎄'} ${p}</div>
+        <span class="nom-badge">${getNomination(p, i)}</span>
+      </div>
+      <div style="color:var(--accent);font-size:16px">${state.scores[p]} б.</div>
+    </div>
+  `).join('');
+
+  showScreen('scrFinal');
+}
+
+$('btnProphecy').onclick = () => {
+  SFX.flip(); haptic('medium');
+  $('prophecyText').textContent = PROPHECIES[Math.floor(Math.random() * PROPHECIES.length)];
+};
+
+$('btnShareFinal').onclick = () => {
+  const sorted = [...state.players].sort((a,b) => state.scores[b] - state.scores[a]);
+  const lines = sorted.map((p, i) => `${i+1}. ${p} — ${state.scores[p]} б.`).join('
+');
+  const txt = encodeURIComponent(`🎆 Итоги игры «Новогодний Вечер 2027»:
+
+${lines}
+
+С наступающим 2027 годом! 🥂`);
+  const url = `https://t.me/share/url?url=${encodeURIComponent('https://t.me/olegny2027_bot/play')}&text=${txt}`;
+  if (tg?.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank');
+};
+
+$('btnNewGame').onclick = () => showScreen('scrSetup');
+
+/* --- MODAL HELPERS --- */
+function openModal(html, onClose) {
+  $('modalBody').innerHTML = html;
+  $('modal').classList.add('open');
+  const btn = $('mClose');
+  if (btn) btn.onclick = onClose || closeModal;
+}
+function closeModal() { $('modal').classList.remove('open'); }
+
+/* --- SNOW & FIREWORKS CANVAS --- */
+const snowC = $('snow'), sCtx = snowC.getContext('2d');
+const fxC = $('fx'), fCtx = fxC.getContext('2d');
+let W, H;
+const resize = () => { W = snowC.width = fxC.width = innerWidth; H = snowC.height = fxC.height = innerHeight; };
+window.onresize = resize; resize();
+
+const flakes = Array.from({length: 45}, () => ({x:Math.random()*W, y:Math.random()*H, r:1.5+Math.random()*2.5, s:0.5+Math.random()*1.2}));
+let sparks = [];
+
+function launchFireworks() {
+  for (let b = 0; b < 5; b++) {
+    setTimeout(() => {
+      const cx = W * (0.2 + Math.random()*0.6), cy = H * (0.2 + Math.random()*0.35);
+      const col = ['#fbbf24','#34d399','#f87171','#60a5fa','#e879f9'][b % 5];
+      for (let i = 0; i < 42; i++) {
+        const a = (Math.PI * 2 * i) / 42, sp = 1.5 + Math.random() * 3.5;
+        sparks.push({x:cx, y:cy, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:65, col});
+      }
+    }, b * 450);
+  }
+}
+
+function loop() {
+  sCtx.clearRect(0, 0, W, H);
+  sCtx.fillStyle = 'rgba(255,255,255,0.65)';
+  flakes.forEach(f => {
+    f.y += f.s; f.x += Math.sin(f.y * 0.015) * 0.4;
+    if (f.y > H) { f.y = -5; f.x = Math.random() * W; }
+    sCtx.beginPath(); sCtx.arc(f.x, f.y, f.r, 0, Math.PI*2); sCtx.fill();
+  });
+
+  fCtx.clearRect(0, 0, W, H);
+  sparks = sparks.filter(p => p.life > 0);
+  sparks.forEach(p => {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.04; p.life--;
+    fCtx.globalAlpha = p.life / 65;
+    fCtx.fillStyle = p.col;
+    fCtx.beginPath(); fCtx.arc(p.x, p.y, 2.5, 0, Math.PI*2); fCtx.fill();
+  });
+  fCtx.globalAlpha = 1;
+  requestAnimationFrame(loop);
+}
+loop(); renderPlayers();
+</script>
+</body>
+</html>
